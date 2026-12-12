@@ -273,7 +273,7 @@ final class AppAudio {
         for object in processObjects() {
             let key = owner(object).key
             guard Pref.d.dictionary(forKey: "audio:" + key) != nil else { continue }
-            if Self.onlyWhilePlaying(key) && !keepRouted(object) { continue }
+            if !keepRouted(object) { continue }
             let chosen = device(key).flatMap { available.contains($0) ? $0 : nil }
             let uid = chosen ?? defaultUID
             if volume(key) < 0.999 || uid != defaultUID { wanted[object] = (volume(key), uid) }
@@ -293,10 +293,9 @@ final class AppAudio {
         }
     }
 
-    // Safari's web audio comes from the WebKit process that also draws its pages, and while that process is
-    // tapped, scrolling in Safari feels off. So it's only tapped while it's playing, and let go a little after it stops.
-    static let onlyWhilePlayingPrefixes = ["com.apple.WebKit"]
-    static func onlyWhilePlaying(_ key: String) -> Bool { onlyWhilePlayingPrefixes.contains { key.hasPrefix($0) } }
+    // An app is only tapped while it's playing, and let go a little after it stops. A tap keeps its output running
+    // even while the app is silent, so a Bluetooth headset would stay busy with this Mac the whole time the app is
+    // open and the phone couldn't take it. (Tapping Safari's WebKit process also makes scrolling feel off.)
     private static let linger: TimeInterval = 10  // so a pause between videos doesn't tap and untap it
     private var watchedPlaying = Set<AudioObjectID>()
     private var lastPlayed: [AudioObjectID: Date] = [:]
